@@ -10,7 +10,7 @@ On **`main`** only; not part of the latest tagged release until you tag and publ
 
 **Released 2026-12-09.** Since **[v1.3.9](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.9)**; compare [`v1.3.9...v1.3.10`](https://github.com/Cod-e-Codes/marchat/compare/v1.3.9...v1.3.10). Commits: **`git log v1.3.9..v1.3.10 --oneline`**.
 
-- **Security**: **Fix:** editing a direct message no longer broadcasts the new body to the editor's channel; delivery goes only to the original sender and recipient. The same party-scoped delivery applies to deletes of DMs. Reactions on DMs are limited to those parties (non-parties are rejected) and are not channel-broadcast.
+- **Security**: **Fix:** editing a direct message no longer broadcasts the new body to the editor's channel; delivery goes only to the original sender and recipient. The same party-scoped delivery applies to deletes of DMs. Reactions on DMs are limited to those parties (non-parties are rejected) and are not channel-broadcast. Reported in [GHSA-9rrp-7qh2-g7r9](https://github.com/Cod-e-Codes/marchat/security/advisories/GHSA-9rrp-7qh2-g7r9).
 - **Packaging**: Version strings and URLs for **v1.3.10** in **install.ps1**, **install.sh**, **build-release.ps1**, **scripts/build-*.ps1/sh**, **README**, **SECURITY.md**, **.github/workflows/release.yml**, and **packaging/** (Homebrew, Scoop, winget **1.3.10** manifest set, Chocolatey, AUR). **SHA256** fields are **placeholders** (`000000...`) until replaced from published release zips (**PACKAGING.md**, **packaging/ci/render-release-manifests.sh**).
 
 ## v1.3.9
