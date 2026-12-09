@@ -3,7 +3,7 @@ $toolsDir = "$(Split-Path -Parent $MyInvocation.MyCommand.Definition)"
 
 $tag    = 'v1.3.11'
 $url    = "https://github.com/Cod-e-Codes/marchat/releases/download/$tag/marchat-$tag-windows-amd64.zip"
-$checksum      = '0000000000000000000000000000000000000000000000000000000000000000'
+$checksum      = '4d7711579ae02d0d13e0dce7fa97feb849ecdcc484d89f06e623b4685d92bca6'
 
 $packageArgs = @{
   packageName   = $env:ChocolateyPackageName

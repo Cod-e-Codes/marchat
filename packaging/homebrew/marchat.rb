@@ -7,22 +7,22 @@ class Marchat < Formula
   on_macos do
     on_arm do
       url "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.11/marchat-v1.3.11-darwin-arm64.zip"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "e7c6eddd233d79f23b9342aa19e463b67cef86d016580eba2405e24dea99c79b"
     end
     on_intel do
       url "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.11/marchat-v1.3.11-darwin-amd64.zip"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "c8543bbbcffacaaf0a10a8ce4a710d8f84b177bf1485a8e277f4edb21117b872"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.11/marchat-v1.3.11-linux-arm64.zip"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "61344abeb490c98ec726011af7451256588533b59f4f0eb3eb09eff5812b692b"
     end
     on_intel do
       url "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.11/marchat-v1.3.11-linux-amd64.zip"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "7875a81e9b13ba56016b84ae0c25c45e34ee60679b0c09c590d6133d8459dadc"
     end
   end
 
