@@ -6,6 +6,9 @@ Narrative notes by release. Per-file binaries and assets: [GitHub releases](http
 
 On **`main`** only; not part of the latest tagged release until you tag and publish. Compare against the current tag on [GitHub releases](https://github.com/Cod-e-Codes/marchat/releases).
 
+- **Toolchain**: Go **1.26.12** in **go.mod**, nested plugin modules (**plugin/sdk**, **plugin/examples/echo**), CI (**.github/workflows/go.yml**, **.github/workflows/release.yml**), and **Dockerfile** (stdlib fixes for **mime**, **mime/multipart**, and **net/http** in go1.26.12).
+- **Dependencies**: **modernc.org/sqlite** v1.60.1 (transitive **modernc.org/libc** v1.77.1); **golang.org/x/term** v0.47.0 (transitive **golang.org/x/sys** v0.49.0); **github.com/mattn/go-runewidth** v0.0.31; **github.com/charmbracelet/x/ansi** v0.11.9; **charm.land/bubbletea/v2** v2.1.0 (transitive **github.com/charmbracelet/ultraviolet** and **github.com/xo/terminfo**); **github.com/gorilla/websocket** to the **GO-2026-6278** fix commit (**v1.5.4-0.20240701034025-d67f41855da4**, crypto/rand mask keys).
+
 ## v1.3.8
 
 **Released 2026-10-01.** Since **[v1.3.7](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.7)**; compare [`v1.3.7...v1.3.8`](https://github.com/Cod-e-Codes/marchat/compare/v1.3.7...v1.3.8). Commits: **`git log v1.3.7..v1.3.8 --oneline`**.

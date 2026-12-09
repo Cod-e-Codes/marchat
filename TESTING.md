@@ -140,7 +140,7 @@ Per-file statement percentages for important paths are listed under [Test Covera
 
 ### Prerequisites
 
-- Go 1.26.8 or later
+- Go 1.26.12 or later
 - SQLite support (built into Go)
 - PowerShell (for Windows test script)
 
