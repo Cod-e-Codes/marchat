@@ -9,8 +9,8 @@ pkgbase = marchat-bin
 	depends = glibc
 	options = !strip
 	source_x86_64 = marchat-v1.3.10-linux-amd64.zip::https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.10/marchat-v1.3.10-linux-amd64.zip
-	sha256sums_x86_64 = 0000000000000000000000000000000000000000000000000000000000000000
+	sha256sums_x86_64 = 9ee37cf4a2e9b06f37fb7663903bf9ba1d25fdd06fddd846447d0c59e61a3811
 	source_aarch64 = marchat-v1.3.10-linux-arm64.zip::https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.10/marchat-v1.3.10-linux-arm64.zip
-	sha256sums_aarch64 = 0000000000000000000000000000000000000000000000000000000000000000
+	sha256sums_aarch64 = 38d3c1ba494dae723f9f16857f9f1834d578fdc7022a0a8b65e1089a88f65435
 
 pkgname = marchat-bin
