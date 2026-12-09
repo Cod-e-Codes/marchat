@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -441,6 +442,64 @@ func TestDispatchEditDeleteReactionDMScoped(t *testing.T) {
 		case <-time.After(150 * time.Millisecond):
 		}
 	})
+}
+
+func TestDeliverMessageUpdatePartyLookupFailClosed(t *testing.T) {
+	tdir := t.TempDir()
+	dbPath := filepath.Join(tdir, "test.db")
+	db, err := InitDB(dbPath)
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	t.Cleanup(func() { CloseDB(db) })
+	CreateSchema(db)
+
+	hub := mustNewHub(t, tdir, tdir, "", db)
+	go hub.Run()
+
+	alice := &Client{
+		hub: hub, send: make(chan interface{}, 64), db: db, username: "alice", maxFileBytes: 1024,
+	}
+	eve := &Client{
+		hub: hub, send: make(chan interface{}, 64), db: db, username: "eve", maxFileBytes: 1024,
+	}
+	hub.clientsMutex.Lock()
+	hub.clients[alice] = true
+	hub.clients[eve] = true
+	hub.clientsByUsername["alice"] = alice
+	hub.clientsByUsername["eve"] = eve
+	hub.clientsMutex.Unlock()
+	hub.joinChannel(alice, "general")
+	hub.joinChannel(eve, "general")
+
+	drainSend(alice.send)
+	drainSend(eve.send)
+
+	msg := shared.Message{
+		Type:      shared.EditMessageType,
+		MessageID: 42,
+		Content:   "must not reach channel",
+	}
+	alice.deliverMessageUpdate(&msg, "alice", "bob", errPartyLookupSentinel)
+
+	got, ok := waitTypedSend(t, alice.send, shared.EditMessageType, time.Second)
+	if !ok {
+		t.Fatal("actor should still receive fail-closed delivery")
+	}
+	if got.Content != "must not reach channel" {
+		t.Fatalf("content = %q", got.Content)
+	}
+	select {
+	case v := <-eve.send:
+		t.Fatalf("bystander must not receive on party lookup failure, got %#v", v)
+	case <-time.After(150 * time.Millisecond):
+	}
+}
+
+var errPartyLookupSentinel = errPartyLookupForTest()
+
+func errPartyLookupForTest() error {
+	return fmt.Errorf("simulated party lookup failure")
 }
 
 func TestMessagePartiesAndIsMessageParty(t *testing.T) {

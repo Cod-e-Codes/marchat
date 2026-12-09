@@ -181,8 +181,21 @@ func (c *Client) handleInboundReaction(msg *shared.Message) {
 
 // deliverMessageUpdate routes edit/delete/reaction traffic. Direct-message
 // targets go only to the original parties; channel/public rows use broadcast.
+// If party lookup failed, delivery is fail-closed: only the actor is notified.
+// A lookup error must never fall through to channel broadcast (that would leak
+// a DM edit/delete body to bystanders).
 func (c *Client) deliverMessageUpdate(msg *shared.Message, dmSender, dmRecipient string, partyErr error) {
-	if partyErr == nil && dmRecipient != "" {
+	if partyErr != nil {
+		c.stampSenderTimedOutbound(msg)
+		log.Printf("message party lookup failed for message_id=%d from %s: %v; delivering to actor only", msg.MessageID, c.username, partyErr)
+		select {
+		case c.send <- *msg:
+		default:
+			log.Printf("Dropping actor-only message update for %s due to full send channel", c.username)
+		}
+		return
+	}
+	if dmRecipient != "" {
 		msg.Recipient = dmRecipient
 		c.stampSenderTimedOutbound(msg)
 		c.hub.broadcastToUsernames(*msg, dmSender, dmRecipient)

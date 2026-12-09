@@ -430,9 +430,11 @@ func ClearMessages(db *sql.DB) error {
 
 // messageParties returns the stored sender and recipient for messageID.
 // recipient is empty for channel/public rows (including whitespace-only values).
+// Uses the writer handle (not dbRead) so edit/delete/reaction routing cannot
+// disagree with a concurrent writer due to reader-pool lag.
 func messageParties(db *sql.DB, messageID int64) (sender, recipient string, err error) {
 	var rawRecipient string
-	err = dbQueryRow(dbRead(db), `SELECT sender, COALESCE(recipient, '') FROM messages WHERE message_id = ?`, messageID).Scan(&sender, &rawRecipient)
+	err = dbQueryRow(db, `SELECT sender, COALESCE(recipient, '') FROM messages WHERE message_id = ?`, messageID).Scan(&sender, &rawRecipient)
 	if err != nil {
 		return "", "", err
 	}
