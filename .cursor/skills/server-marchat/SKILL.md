@@ -32,6 +32,7 @@ App entry: `cmd/server/main.go`. Library: `server/` (hub, client, handlers, db, 
 - File uploads: `SetReadLimit` uses `websocketReadLimit` (max of policy `fileMessageReadLimit` wire size and a **32 MiB** DoS ceiling) so modest oversize is fully read; declared/payload checks send a System reply and `continue`. `ErrReadLimit` (above the ceiling) logs rejection only - gorilla already sent empty close **1009**, so a System enqueue cannot flush.
 - Read-pump rate limits: constants shared with `loadverify_ratelimit_test.go`.
 - Handshake replay: up to 50 **visible** recent messages (SQL limit after DM/public filter).
+- `:search` and `:pinned` use the same handshake DM visibility predicate (`recipient` empty/blank, or caller is sender/recipient). `TogglePinMessage` rejects pinning a direct message; already-pinned DMs can still be unpinned.
 
 ## Admin
 

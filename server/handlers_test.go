@@ -875,40 +875,94 @@ func TestSearchMessages(t *testing.T) {
 			t.Fatalf("InsertMessage failed: %v", err)
 		}
 	}
+	if _, err := InsertMessage(db, shared.Message{
+		Sender:    "Alice",
+		Recipient: "Bob",
+		Content:   "secret alpha dm",
+		CreatedAt: now.Add(-30 * time.Minute),
+		Encrypted: false,
+	}); err != nil {
+		t.Fatalf("InsertMessage DM failed: %v", err)
+	}
+	if _, err := InsertMessage(db, shared.Message{
+		Sender:    "u3",
+		Recipient: "   ",
+		Content:   "whitespace recipient alpha",
+		CreatedAt: now.Add(-20 * time.Minute),
+		Encrypted: false,
+	}); err != nil {
+		t.Fatalf("InsertMessage whitespace recipient failed: %v", err)
+	}
 
 	tests := []struct {
 		name      string
+		username  string
 		query     string
 		limit     int
 		wantCount int
 		wantSub   string
 	}{
 		{
-			name:      "finds matching",
+			name:      "public matching for any user",
+			username:  "carol",
 			query:     "alpha",
 			limit:     10,
-			wantCount: 2,
+			wantCount: 3,
 			wantSub:   "alpha",
 		},
 		{
-			name:      "empty query matches non-deleted up to limit",
+			name:      "empty query matches visible non-deleted",
+			username:  "carol",
 			query:     "",
 			limit:     10,
-			wantCount: 3,
+			wantCount: 4,
 			wantSub:   "",
 		},
 		{
 			name:      "no results",
+			username:  "carol",
 			query:     "zzzznonexistent999",
 			limit:     10,
 			wantCount: 0,
+			wantSub:   "",
+		},
+		{
+			name:      "dm party alice sees secret",
+			username:  "alice",
+			query:     "secret alpha",
+			limit:     10,
+			wantCount: 1,
+			wantSub:   "secret alpha dm",
+		},
+		{
+			name:      "dm party bob sees secret",
+			username:  "bob",
+			query:     "secret alpha",
+			limit:     10,
+			wantCount: 1,
+			wantSub:   "secret alpha dm",
+		},
+		{
+			name:      "bystander excluded from dm",
+			username:  "carol",
+			query:     "secret alpha",
+			limit:     10,
+			wantCount: 0,
+			wantSub:   "",
+		},
+		{
+			name:      "bystander wildcard excludes dm",
+			username:  "carol",
+			query:     "%",
+			limit:     50,
+			wantCount: 4,
 			wantSub:   "",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := SearchMessages(db, tt.query, tt.limit)
+			got := SearchMessages(db, tt.username, tt.query, tt.limit)
 			if len(got) != tt.wantCount {
 				t.Fatalf("len = %d, want %d", len(got), tt.wantCount)
 			}
@@ -923,16 +977,31 @@ func TestSearchMessages(t *testing.T) {
 	}
 
 	t.Run("deleted excluded", func(t *testing.T) {
-		res := SearchMessages(db, "other", 10)
+		res := SearchMessages(db, "carol", "other", 10)
 		if len(res) != 1 {
 			t.Fatalf("before delete: len = %d, want 1", len(res))
 		}
 		if err := DeleteMessage(db, res[0].MessageID, "u2", false); err != nil {
 			t.Fatalf("DeleteMessage: %v", err)
 		}
-		res = SearchMessages(db, "other", 10)
+		res = SearchMessages(db, "carol", "other", 10)
 		if len(res) != 0 {
 			t.Errorf("after delete: len = %d, want 0", len(res))
+		}
+		res = SearchMessages(db, "alice", "secret alpha", 10)
+		if len(res) != 1 {
+			t.Fatalf("dm party after unrelated delete: len = %d, want 1", len(res))
+		}
+		if err := DeleteMessage(db, res[0].MessageID, "Alice", false); err != nil {
+			t.Fatalf("DeleteMessage DM: %v", err)
+		}
+		res = SearchMessages(db, "alice", "secret alpha", 10)
+		if len(res) != 0 {
+			t.Errorf("dm after delete: len = %d, want 0", len(res))
+		}
+		res = SearchMessages(db, "bob", "secret alpha", 10)
+		if len(res) != 0 {
+			t.Errorf("dm recipient after delete: len = %d, want 0", len(res))
 		}
 	})
 }
@@ -954,6 +1023,16 @@ func TestTogglePinMessage(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("InsertMessage failed: %v", err)
+	}
+	dmID, err := InsertMessage(db, shared.Message{
+		Sender:    "alice",
+		Recipient: "bob",
+		Content:   "private pin",
+		CreatedAt: time.Now(),
+		Encrypted: false,
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage DM failed: %v", err)
 	}
 
 	t.Run("pin", func(t *testing.T) {
@@ -980,6 +1059,39 @@ func TestTogglePinMessage(t *testing.T) {
 		}
 		if pinned {
 			t.Error("expected pinned false after toggle")
+		}
+	})
+
+	t.Run("reject pin on dm", func(t *testing.T) {
+		pinned, err := TogglePinMessage(db, dmID)
+		if err == nil {
+			t.Fatal("expected error pinning direct message")
+		}
+		if !strings.Contains(err.Error(), "cannot pin a direct message") {
+			t.Fatalf("error = %q, want cannot pin a direct message", err.Error())
+		}
+		if pinned {
+			t.Error("expected pinned false on rejected pin")
+		}
+		var dbPinned bool
+		if err := dbQueryRow(db, fmt.Sprintf(`SELECT %s FROM messages WHERE message_id = ?`, coalesceBoolSQL(db, "pinned")), dmID).Scan(&dbPinned); err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		if dbPinned {
+			t.Error("dm should remain unpinned")
+		}
+	})
+
+	t.Run("allow unpin of already pinned dm", func(t *testing.T) {
+		if _, err := dbExec(db, `UPDATE messages SET pinned = ? WHERE message_id = ?`, true, dmID); err != nil {
+			t.Fatalf("force pin DM: %v", err)
+		}
+		pinned, err := TogglePinMessage(db, dmID)
+		if err != nil {
+			t.Fatalf("TogglePinMessage unpin DM: %v", err)
+		}
+		if pinned {
+			t.Error("expected pinned false after unpin")
 		}
 	})
 }
@@ -1012,6 +1124,26 @@ func TestGetPinnedMessages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("InsertMessage failed: %v", err)
 	}
+	dmID, err := InsertMessage(db, shared.Message{
+		Sender:    "Alice",
+		Recipient: "Bob",
+		Content:   "pinned dm secret",
+		CreatedAt: now.Add(-30 * time.Minute),
+		Encrypted: false,
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage DM failed: %v", err)
+	}
+	wsID, err := InsertMessage(db, shared.Message{
+		Sender:    "u3",
+		Recipient: "   ",
+		Content:   "whitespace pinned",
+		CreatedAt: now.Add(-45 * time.Minute),
+		Encrypted: false,
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage whitespace recipient failed: %v", err)
+	}
 
 	if _, err := TogglePinMessage(db, idOld); err != nil {
 		t.Fatalf("TogglePinMessage: %v", err)
@@ -1019,17 +1151,37 @@ func TestGetPinnedMessages(t *testing.T) {
 	if _, err := TogglePinMessage(db, idNew); err != nil {
 		t.Fatalf("TogglePinMessage: %v", err)
 	}
-
-	pinned := GetPinnedMessages(db)
-	if len(pinned) != 2 {
-		t.Fatalf("len = %d, want 2", len(pinned))
+	if _, err := TogglePinMessage(db, wsID); err != nil {
+		t.Fatalf("TogglePinMessage whitespace: %v", err)
 	}
-	if pinned[0].Content != "newer" || pinned[1].Content != "older" {
-		t.Errorf("order: got [%q, %q], want [newer, older]", pinned[0].Content, pinned[1].Content)
+	if _, err := dbExec(db, `UPDATE messages SET pinned = ? WHERE message_id = ?`, true, dmID); err != nil {
+		t.Fatalf("force pin DM: %v", err)
+	}
+
+	pinned := GetPinnedMessages(db, "carol")
+	if len(pinned) != 3 {
+		t.Fatalf("bystander len = %d, want 3", len(pinned))
+	}
+	if pinned[0].Content != "newer" || pinned[1].Content != "whitespace pinned" || pinned[2].Content != "older" {
+		t.Errorf("order: got [%q, %q, %q], want [newer, whitespace pinned, older]", pinned[0].Content, pinned[1].Content, pinned[2].Content)
 	}
 	for _, m := range pinned {
-		if m.MessageID != idNew && m.MessageID != idOld {
-			t.Errorf("unexpected message_id %d", m.MessageID)
+		if m.MessageID == dmID {
+			t.Errorf("bystander should not see pinned DM %d", m.MessageID)
+		}
+	}
+
+	for _, caller := range []string{"alice", "bob", "Alice", "Bob"} {
+		got := GetPinnedMessages(db, caller)
+		foundDM := false
+		for _, m := range got {
+			if m.MessageID == dmID {
+				foundDM = true
+				break
+			}
+		}
+		if !foundDM {
+			t.Errorf("caller %q should see pinned DM", caller)
 		}
 	}
 }

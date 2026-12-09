@@ -5,7 +5,7 @@
 
 set -e  # Exit on any error
 
-VERSION="v1.3.8"
+VERSION="v1.3.9"
 
 # Detect OS and architecture
 OS=$(uname | tr '[:upper:]' '[:lower:]')

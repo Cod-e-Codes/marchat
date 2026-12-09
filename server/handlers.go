@@ -464,12 +464,13 @@ func DeleteMessage(db *sql.DB, messageID int64, sender string, isAdmin bool) err
 	return nil
 }
 
-func SearchMessages(db *sql.DB, query string, limit int) []shared.Message {
+func SearchMessages(db *sql.DB, username, query string, limit int) []shared.Message {
 	if limit <= 0 {
 		limit = 20
 	}
+	lowerUsername := strings.ToLower(strings.TrimSpace(username))
 	rows, err := dbQuery(dbRead(db), searchMessagesSQL(db),
-		"%"+query+"%", limit)
+		"%"+query+"%", lowerUsername, lowerUsername, limit)
 	if err != nil {
 		log.Println("Search query error:", err)
 		return nil
@@ -490,9 +491,13 @@ func SearchMessages(db *sql.DB, query string, limit int) []shared.Message {
 
 func TogglePinMessage(db *sql.DB, messageID int64) (bool, error) {
 	var currentlyPinned bool
-	err := dbQueryRow(db, fmt.Sprintf(`SELECT %s FROM messages WHERE message_id = ?`, coalesceBoolSQL(db, "pinned")), messageID).Scan(&currentlyPinned)
+	var recipient string
+	err := dbQueryRow(db, fmt.Sprintf(`SELECT %s, COALESCE(recipient, '') FROM messages WHERE message_id = ?`, coalesceBoolSQL(db, "pinned")), messageID).Scan(&currentlyPinned, &recipient)
 	if err != nil {
 		return false, fmt.Errorf("message not found: %w", err)
+	}
+	if !currentlyPinned && strings.TrimSpace(recipient) != "" {
+		return false, fmt.Errorf("cannot pin a direct message")
 	}
 	newPinned := !currentlyPinned
 	_, err = dbExec(db, `UPDATE messages SET pinned = ? WHERE message_id = ?`, newPinned, messageID)
@@ -502,8 +507,9 @@ func TogglePinMessage(db *sql.DB, messageID int64) (bool, error) {
 	return newPinned, nil
 }
 
-func GetPinnedMessages(db *sql.DB) []shared.Message {
-	rows, err := dbQuery(dbRead(db), pinnedMessagesSQL(db))
+func GetPinnedMessages(db *sql.DB, username string) []shared.Message {
+	lowerUsername := strings.ToLower(strings.TrimSpace(username))
+	rows, err := dbQuery(dbRead(db), pinnedMessagesSQL(db), lowerUsername, lowerUsername)
 	if err != nil {
 		log.Println("Pinned messages query error:", err)
 		return nil
