@@ -1,12 +1,12 @@
 {
-  "version": "1.3.9",
+  "version": "1.3.10",
   "description": "Terminal chat with WebSockets, optional E2E encryption, and plugins",
   "homepage": "https://github.com/Cod-e-Codes/marchat",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.9/marchat-v1.3.9-windows-amd64.zip",
-      "hash": "53b074c303ce29567af267ba5dde0d22b47028be9b002cd924e9dfb62e252a0f"
+      "url": "https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.10/marchat-v1.3.10-windows-amd64.zip",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   },
   "bin": [
