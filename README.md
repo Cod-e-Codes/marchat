@@ -7,7 +7,7 @@
 [![Go Version](https://img.shields.io/github/go-mod/go-version/Cod-e-Codes/marchat?logo=go)](https://go.dev/dl/)
 [![GitHub all releases](https://img.shields.io/github/downloads/Cod-e-Codes/marchat/total?logo=github)](https://github.com/Cod-e-Codes/marchat/releases)
 [![Docker Pulls](https://img.shields.io/docker/pulls/codecodesxyz/marchat?logo=docker)](https://hub.docker.com/r/codecodesxyz/marchat)
-[![Version](https://img.shields.io/badge/version-v1.3.8-blue)](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.8)
+[![Version](https://img.shields.io/badge/version-v1.3.9-blue)](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.9)
 
 A lightweight terminal chat with real-time messaging over WebSockets, optional E2E encryption, and a flexible plugin ecosystem. Built for developers who prefer the command line.
 
@@ -42,7 +42,7 @@ Both clients follow the same wire format documented in [PROTOCOL.md](PROTOCOL.md
 
 ## Release notes
 
-**Latest tagged release:** [v1.3.8](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.8) (2026-10-01). Narrative history: [CHANGELOG.md](CHANGELOG.md). Assets and tags: [GitHub releases](https://github.com/Cod-e-Codes/marchat/releases).
+**Latest tagged release:** [v1.3.9](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.9) (2026-12-09). Narrative history: [CHANGELOG.md](CHANGELOG.md). Assets and tags: [GitHub releases](https://github.com/Cod-e-Codes/marchat/releases).
 
 **`main` branch:** may include changes not yet in that tag (for example items under **Unreleased** in [CHANGELOG.md](CHANGELOG.md)). Feature descriptions elsewhere in this README match the tree you build from source; compare your binary’s `-doctor` / `-version` output to the release page when in doubt.
 
@@ -158,12 +158,12 @@ Tables created by the server (dialect-aware DDL for SQLite, PostgreSQL, and MySQ
 **Binary Installation:**
 ```bash
 # Linux (amd64)
-wget https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.8/marchat-v1.3.8-linux-amd64.zip
-unzip marchat-v1.3.8-linux-amd64.zip && chmod +x marchat-*
+wget https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.9/marchat-v1.3.9-linux-amd64.zip
+unzip marchat-v1.3.9-linux-amd64.zip && chmod +x marchat-*
 
 # macOS (amd64)
-wget https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.8/marchat-v1.3.8-darwin-amd64.zip
-unzip marchat-v1.3.8-darwin-amd64.zip && chmod +x marchat-*
+wget https://github.com/Cod-e-Codes/marchat/releases/download/v1.3.9/marchat-v1.3.9-darwin-amd64.zip
+unzip marchat-v1.3.9-darwin-amd64.zip && chmod +x marchat-*
 
 # Windows - PowerShell
 iwr -useb https://raw.githubusercontent.com/Cod-e-Codes/marchat/main/install.ps1 | iex
@@ -189,11 +189,11 @@ See [PACKAGING.md](PACKAGING.md) and `packaging/` for Homebrew, Scoop, winget, C
 
 **Docker:**
 ```bash
-docker pull codecodesxyz/marchat:v1.3.8
+docker pull codecodesxyz/marchat:v1.3.9
 docker run -d -p 8080:8080 \
   -e MARCHAT_ADMIN_KEY=$(openssl rand -hex 32) \
   -e MARCHAT_USERS=admin1,admin2 \
-  codecodesxyz/marchat:v1.3.8
+  codecodesxyz/marchat:v1.3.9
 ```
 
 **Docker Compose (local development):**
@@ -354,12 +354,12 @@ Run **`./marchat-client -doctor`** or **`./marchat-server -doctor`** for a text 
 | `:dm [user] [msg]` | Send a DM, switch to a DM conversation (`:dm <user>`), or return to global chat (`:dm off`) |
 | `:dms` | List DM conversations currently visible in the sidebar (includes unread counts) |
 | `:dmhide [user]` | Hide a DM conversation from the sidebar (or hide the active DM thread when no user is provided) |
-| `:search <query>` | Search message history on the server (SQL `LIKE` on stored `content`; with E2E, that is ciphertext, not decrypted plaintext) |
+| `:search <query>` | Search message history visible to you on the server (SQL `LIKE` on stored `content`; channel/public rows plus your DMs; with E2E, that is ciphertext, not decrypted plaintext) |
 | `:react <id> <emoji>` | React to a message (aliases include `+1`, `thumbsup`, `-1`, `thumbsdown`, `heart`, `fire`, `party`, etc.) |
 | `:unreact <id> <emoji>` | Remove your reaction from a message |
 | `:thumbsup <id>` / `:thumbsdown <id>` | Shortcuts to react with thumbs up or down |
 | `:pin <id>` | Toggle pin on a message |
-| `:pinned` | List all pinned messages |
+| `:pinned` | List pinned messages visible to you (same visibility rule as `:search`) |
 
 DM unread rule in the reference TUI:
 - Unread for a DM thread counts inbound DM messages from that user while that thread is not active.

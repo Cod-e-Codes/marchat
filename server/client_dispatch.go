@@ -195,7 +195,7 @@ func (c *Client) handleInboundDM(msg *shared.Message) {
 }
 
 func (c *Client) handleInboundSearch(msg *shared.Message) {
-	results := SearchMessages(c.db, msg.Content, 20)
+	results := SearchMessages(c.db, c.username, msg.Content, 20)
 	var sb strings.Builder
 	if len(results) == 0 {
 		fmt.Fprintf(&sb, "No results found for: %s", msg.Content)
@@ -215,7 +215,7 @@ func (c *Client) handleInboundSearch(msg *shared.Message) {
 
 func (c *Client) handleInboundPin(msg *shared.Message) {
 	if msg.MessageID == 0 {
-		pinned := GetPinnedMessages(c.db)
+		pinned := GetPinnedMessages(c.db, c.username)
 		var sb strings.Builder
 		if len(pinned) == 0 {
 			sb.WriteString("No pinned messages")

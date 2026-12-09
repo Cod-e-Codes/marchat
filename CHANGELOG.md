@@ -6,8 +6,15 @@ Narrative notes by release. Per-file binaries and assets: [GitHub releases](http
 
 On **`main`** only; not part of the latest tagged release until you tag and publish. Compare against the current tag on [GitHub releases](https://github.com/Cod-e-Codes/marchat/releases).
 
+## v1.3.9
+
+**Released 2026-12-09.** Since **[v1.3.8](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.8)**; compare [`v1.3.8...v1.3.9`](https://github.com/Cod-e-Codes/marchat/compare/v1.3.8...v1.3.9). Commits: **`git log v1.3.8..v1.3.9 --oneline`**.
+
+- **Security**: **Fix:** `:search` no longer returns direct messages the caller is not a party to; results use the same handshake visibility rule as reconnect history (channel/public rows with empty `recipient`, plus DMs where the caller is sender or recipient). Reported in [GHSA-8vfv-jj39-xgc6](https://github.com/Cod-e-Codes/marchat/security/advisories/GHSA-8vfv-jj39-xgc6).
+- **Server**: **Fix:** `:pinned` lists only messages visible to the caller under that same rule. Pinning a direct message is rejected; an admin can still unpin a DM that was pinned on an older server.
 - **Toolchain**: Go **1.26.12** in **go.mod**, nested plugin modules (**plugin/sdk**, **plugin/examples/echo**), CI (**.github/workflows/go.yml**, **.github/workflows/release.yml**), and **Dockerfile** (stdlib fixes for **mime**, **mime/multipart**, and **net/http** in go1.26.12).
 - **Dependencies**: **modernc.org/sqlite** v1.60.1 (transitive **modernc.org/libc** v1.77.1); **golang.org/x/term** v0.47.0 (transitive **golang.org/x/sys** v0.49.0); **github.com/mattn/go-runewidth** v0.0.31; **github.com/charmbracelet/x/ansi** v0.11.9; **charm.land/bubbletea/v2** v2.1.0 (transitive **github.com/charmbracelet/ultraviolet** and **github.com/xo/terminfo**); **github.com/gorilla/websocket** to the **GO-2026-6278** fix commit (**v1.5.4-0.20240701034025-d67f41855da4**, crypto/rand mask keys).
+- **Packaging**: Version strings and URLs for **v1.3.9** in **install.ps1**, **install.sh**, **build-release.ps1**, **scripts/build-*.ps1/sh**, **README**, **SECURITY.md**, **.github/workflows/release.yml**, and **packaging/** (Homebrew, Scoop, winget **1.3.9** manifest set, Chocolatey, AUR). **SHA256** fields are **placeholders** (`000000...`) until replaced from published release zips (**PACKAGING.md**, **packaging/ci/render-release-manifests.sh**).
 
 ## v1.3.8
 

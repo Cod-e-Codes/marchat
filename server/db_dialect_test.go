@@ -70,6 +70,9 @@ func TestSearchMessagesSQLPostgres(t *testing.T) {
 	if strings.Contains(got, "deleted = 0") {
 		t.Fatalf("postgres search must not use integer boolean: %s", got)
 	}
+	if !strings.Contains(got, "LOWER(TRIM(sender)) = ?") || !strings.Contains(got, "LOWER(TRIM(recipient)) = ?") {
+		t.Fatalf("postgres search must include sender/recipient visibility predicate: %s", got)
+	}
 }
 
 func TestPinnedMessagesSQLPostgres(t *testing.T) {
@@ -78,6 +81,9 @@ func TestPinnedMessagesSQLPostgres(t *testing.T) {
 	got := pinnedMessagesSQL(db)
 	if !strings.Contains(got, "pinned = TRUE") {
 		t.Fatalf("postgres pinned list must use TRUE: %s", got)
+	}
+	if !strings.Contains(got, "LOWER(TRIM(sender)) = ?") || !strings.Contains(got, "LOWER(TRIM(recipient)) = ?") {
+		t.Fatalf("postgres pinned list must include sender/recipient visibility predicate: %s", got)
 	}
 }
 

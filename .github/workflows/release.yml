@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to build (e.g., v1.3.8)'
+        description: 'Version to build (e.g., v1.3.9)'
         required: true
-        default: 'v1.3.8'
+        default: 'v1.3.9'
 
 permissions:
   contents: read

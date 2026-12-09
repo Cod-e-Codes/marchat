@@ -117,14 +117,14 @@ func messageHistoryRowSelectColumns(db *sql.DB) string {
 
 func searchMessagesSQL(db *sql.DB) string {
 	return fmt.Sprintf(
-		`SELECT sender, content, created_at, is_encrypted, message_id FROM messages WHERE content LIKE ? AND deleted = %s ORDER BY created_at DESC LIMIT ?`,
+		`SELECT sender, content, created_at, is_encrypted, message_id FROM messages WHERE content LIKE ? AND deleted = %s AND (recipient IS NULL OR TRIM(recipient) = '' OR LOWER(TRIM(sender)) = ? OR LOWER(TRIM(recipient)) = ?) ORDER BY created_at DESC LIMIT ?`,
 		boolSQLLiteral(db, false),
 	)
 }
 
 func pinnedMessagesSQL(db *sql.DB) string {
 	return fmt.Sprintf(
-		`SELECT sender, content, created_at, message_id FROM messages WHERE pinned = %s ORDER BY created_at DESC`,
+		`SELECT sender, content, created_at, message_id FROM messages WHERE pinned = %s AND (recipient IS NULL OR TRIM(recipient) = '' OR LOWER(TRIM(sender)) = ? OR LOWER(TRIM(recipient)) = ?) ORDER BY created_at DESC`,
 		boolSQLLiteral(db, true),
 	)
 }

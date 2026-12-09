@@ -147,12 +147,26 @@ func assertCISearchAndPinSmoke(t *testing.T, db *sql.DB) {
 		t.Fatalf("DeleteMessage: %v", err)
 	}
 
-	found := SearchMessages(db, "ci-smoke-searchable-term", 10)
+	dmID, err := InsertMessage(db, shared.Message{
+		Sender:    "alice",
+		Recipient: "bob",
+		Content:   "ci-smoke-searchable-term dm-only",
+		CreatedAt: now.Add(2 * time.Second),
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage DM: %v", err)
+	}
+
+	found := SearchMessages(db, "carol", "ci-smoke-searchable-term", 10)
 	if len(found) != 1 {
 		t.Fatalf("search len = %d, want 1", len(found))
 	}
 	if found[0].MessageID != activeID {
 		t.Fatalf("search message_id = %d, want %d", found[0].MessageID, activeID)
+	}
+	party := SearchMessages(db, "alice", "ci-smoke-searchable-term", 10)
+	if len(party) != 2 {
+		t.Fatalf("party search len = %d, want 2", len(party))
 	}
 
 	pinned, err := TogglePinMessage(db, activeID)
@@ -162,11 +176,21 @@ func assertCISearchAndPinSmoke(t *testing.T, db *sql.DB) {
 	if !pinned {
 		t.Fatal("expected pinned true after toggle")
 	}
-	pinnedList := GetPinnedMessages(db)
+	if _, err := TogglePinMessage(db, dmID); err == nil {
+		t.Fatal("expected error pinning direct message")
+	}
+	if _, err := dbExec(db, `UPDATE messages SET pinned = ? WHERE message_id = ?`, true, dmID); err != nil {
+		t.Fatalf("force pin DM: %v", err)
+	}
+	pinnedList := GetPinnedMessages(db, "carol")
 	if len(pinnedList) != 1 {
 		t.Fatalf("pinned list len = %d, want 1", len(pinnedList))
 	}
 	if pinnedList[0].MessageID != activeID {
 		t.Fatalf("pinned message_id = %d, want %d", pinnedList[0].MessageID, activeID)
+	}
+	partyPins := GetPinnedMessages(db, "bob")
+	if len(partyPins) != 2 {
+		t.Fatalf("party pinned list len = %d, want 2", len(partyPins))
 	}
 }
