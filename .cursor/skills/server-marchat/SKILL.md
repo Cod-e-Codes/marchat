@@ -33,6 +33,7 @@ App entry: `cmd/server/main.go`. Library: `server/` (hub, client, handlers, db, 
 - Read-pump rate limits: constants shared with `loadverify_ratelimit_test.go`.
 - Handshake replay: up to 50 **visible** recent messages (SQL limit after DM/public filter).
 - `:search` and `:pinned` use the same handshake DM visibility predicate (`recipient` empty/blank, or caller is sender/recipient). `TogglePinMessage` rejects pinning a direct message; already-pinned DMs can still be unpinned.
+- Edit, delete, and reaction on a DM row deliver via `broadcastToUsernames` to the original parties (not channel broadcast). Reactions on DMs from non-parties are rejected before persist.
 
 ## Admin
 

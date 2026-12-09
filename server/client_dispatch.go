@@ -115,6 +115,7 @@ func (c *Client) handleInboundEdit(msg *shared.Message) {
 		}
 		return
 	}
+	dmSender, dmRecipient, partyErr := messageParties(c.db, msg.MessageID)
 	if err := EditMessage(c.db, msg.MessageID, c.username, msg.Content, msg.Encrypted); err != nil {
 		c.send <- shared.Message{
 			Sender:    "System",
@@ -122,14 +123,14 @@ func (c *Client) handleInboundEdit(msg *shared.Message) {
 			CreatedAt: time.Now(),
 			Type:      shared.TextMessage,
 		}
-	} else {
-		msg.Edited = true
-		c.stampSenderTimedOutbound(msg)
-		c.hub.broadcast <- *msg
+		return
 	}
+	msg.Edited = true
+	c.deliverMessageUpdate(msg, dmSender, dmRecipient, partyErr)
 }
 
 func (c *Client) handleInboundDelete(msg *shared.Message) {
+	dmSender, dmRecipient, partyErr := messageParties(c.db, msg.MessageID)
 	if err := DeleteMessage(c.db, msg.MessageID, c.username, c.isAdmin); err != nil {
 		c.send <- shared.Message{
 			Sender:    "System",
@@ -137,10 +138,9 @@ func (c *Client) handleInboundDelete(msg *shared.Message) {
 			CreatedAt: time.Now(),
 			Type:      shared.TextMessage,
 		}
-	} else {
-		c.stampSenderTimedOutbound(msg)
-		c.hub.broadcast <- *msg
+		return
 	}
+	c.deliverMessageUpdate(msg, dmSender, dmRecipient, partyErr)
 }
 
 func (c *Client) handleInboundTyping(msg *shared.Message) {
@@ -154,8 +154,41 @@ func (c *Client) handleInboundTyping(msg *shared.Message) {
 }
 
 func (c *Client) handleInboundReaction(msg *shared.Message) {
-	c.stampSenderTimedOutbound(msg)
+	targetID := normalizeReactionTarget(*msg)
+	dmSender, dmRecipient, err := messageParties(c.db, targetID)
+	if err != nil || targetID == 0 {
+		c.send <- shared.Message{
+			Sender:    "System",
+			Content:   "Reaction failed: message not found",
+			CreatedAt: time.Now(),
+			Type:      shared.TextMessage,
+		}
+		return
+	}
+	if dmRecipient != "" && !isMessageParty(c.username, dmSender, dmRecipient) {
+		c.send <- shared.Message{
+			Sender:    "System",
+			Content:   "Reaction failed: cannot react to that message",
+			CreatedAt: time.Now(),
+			Type:      shared.TextMessage,
+		}
+		return
+	}
+	msg.Sender = c.username
 	PersistReaction(c.db, *msg)
+	c.deliverMessageUpdate(msg, dmSender, dmRecipient, nil)
+}
+
+// deliverMessageUpdate routes edit/delete/reaction traffic. Direct-message
+// targets go only to the original parties; channel/public rows use broadcast.
+func (c *Client) deliverMessageUpdate(msg *shared.Message, dmSender, dmRecipient string, partyErr error) {
+	if partyErr == nil && dmRecipient != "" {
+		msg.Recipient = dmRecipient
+		c.stampSenderTimedOutbound(msg)
+		c.hub.broadcastToUsernames(*msg, dmSender, dmRecipient)
+		return
+	}
+	c.stampSenderTimedOutbound(msg)
 	c.hub.broadcast <- *msg
 }
 

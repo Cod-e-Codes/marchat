@@ -101,7 +101,7 @@ The server is a standalone HTTP/WebSocket server application that provides real-
 - Real-time message broadcasting to connected clients (channel-aware)
 - Channel management: clients join/leave channels, messages routed per-channel
 - Direct message routing between specific users
-- Message editing, deletion, pinning, and search (`:search` and `:pinned` use the same sender/recipient visibility rule as handshake history; new pins on direct messages are rejected)
+- Message editing, deletion, pinning, and search (`:search` and `:pinned` use the same sender/recipient visibility rule as handshake history; new pins on direct messages are rejected; edit/delete/reaction updates on DMs are delivered only to the original parties, not the actor's channel)
 - Typing indicator, reaction, and read receipt broadcasting (channel-scoped when `channel` is set after stamping)
 - User management including ban, kick, and allow operations (ban/kick state is committed under `banMutex`, then the lock is released before the actual disconnect to avoid holding the mutex across a channel send). `KickUser` and `BanUser` return errors; self-targets are rejected case-insensitively before any ban state is written, and callers (chat commands, admin TUI, web admin) claim success only when `err == nil`. `KickUser` is online-only (disconnect plus 24h temporary ban when the target has an active connection); offline moderation uses `BanUser` / `:ban`
 - Plugin command execution and management

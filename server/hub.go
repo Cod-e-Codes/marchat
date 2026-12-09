@@ -622,11 +622,18 @@ func (h *Hub) Run() {
 }
 
 func (h *Hub) broadcastDM(msg shared.Message) {
+	h.broadcastToUsernames(msg, msg.Sender, msg.Recipient)
+}
+
+// broadcastToUsernames delivers msg only to the named users (case-insensitive).
+// Used for DM traffic and for edit/delete/reaction updates on DM rows, where the
+// acting sender may not be both parties.
+func (h *Hub) broadcastToUsernames(msg shared.Message, usernames ...string) {
 	h.clientsMutex.RLock()
 	defer h.clientsMutex.RUnlock()
-	seen := make(map[*Client]struct{}, 2)
-	for _, name := range []string{msg.Sender, msg.Recipient} {
-		if name == "" {
+	seen := make(map[*Client]struct{}, len(usernames))
+	for _, name := range usernames {
+		if strings.TrimSpace(name) == "" {
 			continue
 		}
 		client := h.clientByUsernameLocked(strings.ToLower(name))
@@ -640,7 +647,7 @@ func (h *Hub) broadcastDM(msg shared.Message) {
 		select {
 		case client.send <- msg:
 		default:
-			log.Printf("Dropping DM for client %s due to full send channel", client.username)
+			log.Printf("Dropping message for client %s due to full send channel", client.username)
 		}
 	}
 }

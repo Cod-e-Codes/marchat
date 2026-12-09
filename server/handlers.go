@@ -428,6 +428,31 @@ func ClearMessages(db *sql.DB) error {
 	return err
 }
 
+// messageParties returns the stored sender and recipient for messageID.
+// recipient is empty for channel/public rows (including whitespace-only values).
+func messageParties(db *sql.DB, messageID int64) (sender, recipient string, err error) {
+	var rawRecipient string
+	err = dbQueryRow(dbRead(db), `SELECT sender, COALESCE(recipient, '') FROM messages WHERE message_id = ?`, messageID).Scan(&sender, &rawRecipient)
+	if err != nil {
+		return "", "", err
+	}
+	return sender, strings.TrimSpace(rawRecipient), nil
+}
+
+func isMessageParty(username, sender, recipient string) bool {
+	u := strings.ToLower(strings.TrimSpace(username))
+	if u == "" {
+		return false
+	}
+	if u == strings.ToLower(strings.TrimSpace(sender)) {
+		return true
+	}
+	if recipient != "" && u == strings.ToLower(recipient) {
+		return true
+	}
+	return false
+}
+
 func EditMessage(db *sql.DB, messageID int64, sender, newContent string, encrypted bool) error {
 	result, err := dbExec(db, editMessageUpdateSQL(db),
 		newContent, encrypted, messageID, sender)

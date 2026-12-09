@@ -259,3 +259,215 @@ func TestDispatchInboundSystemMessages(t *testing.T) {
 		}
 	})
 }
+
+func waitTypedSend(t *testing.T, ch chan interface{}, typ shared.MessageType, timeout time.Duration) (shared.Message, bool) {
+	t.Helper()
+	deadline := time.After(timeout)
+	for {
+		select {
+		case <-deadline:
+			return shared.Message{}, false
+		case v := <-ch:
+			msg, ok := v.(shared.Message)
+			if !ok {
+				continue
+			}
+			if msg.Type == typ {
+				return msg, true
+			}
+		}
+	}
+}
+
+func TestDispatchEditDeleteReactionDMScoped(t *testing.T) {
+	tdir := t.TempDir()
+	dbPath := filepath.Join(tdir, "test.db")
+	db, err := InitDB(dbPath)
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	t.Cleanup(func() { CloseDB(db) })
+	CreateSchema(db)
+
+	hub := mustNewHub(t, tdir, tdir, "", db)
+	go hub.Run()
+
+	addClient := func(name string) *Client {
+		c := &Client{
+			hub:          hub,
+			send:         make(chan interface{}, 64),
+			db:           db,
+			username:     name,
+			maxFileBytes: 1024,
+		}
+		hub.clientsMutex.Lock()
+		hub.clients[c] = true
+		hub.clientsByUsername[strings.ToLower(name)] = c
+		hub.clientsMutex.Unlock()
+		hub.joinChannel(c, "general")
+		return c
+	}
+
+	alice := addClient("alice")
+	bob := addClient("bob")
+	eve := addClient("eve")
+
+	dmID, err := InsertMessage(db, shared.Message{
+		Sender:    "alice",
+		Recipient: "bob",
+		Content:   "private secret",
+		CreatedAt: time.Now(),
+		Type:      shared.DirectMessage,
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage DM: %v", err)
+	}
+	pubID, err := InsertMessage(db, shared.Message{
+		Sender:    "alice",
+		Content:   "public line",
+		CreatedAt: time.Now(),
+		Type:      shared.TextMessage,
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage public: %v", err)
+	}
+
+	drainSend(alice.send)
+	drainSend(bob.send)
+	drainSend(eve.send)
+
+	t.Run("edit_dm_not_to_bystander", func(t *testing.T) {
+		drainSend(alice.send)
+		drainSend(bob.send)
+		drainSend(eve.send)
+		msg := shared.Message{
+			Type:      shared.EditMessageType,
+			MessageID: dmID,
+			Content:   "edited secret",
+		}
+		alice.dispatchInbound(&msg)
+
+		gotAlice, ok := waitTypedSend(t, alice.send, shared.EditMessageType, time.Second)
+		if !ok {
+			t.Fatal("alice should receive DM edit")
+		}
+		if gotAlice.Content != "edited secret" || gotAlice.Recipient != "bob" {
+			t.Fatalf("alice edit = %+v", gotAlice)
+		}
+		gotBob, ok := waitTypedSend(t, bob.send, shared.EditMessageType, time.Second)
+		if !ok {
+			t.Fatal("bob should receive DM edit")
+		}
+		if gotBob.Content != "edited secret" {
+			t.Fatalf("bob edit content = %q", gotBob.Content)
+		}
+		select {
+		case v := <-eve.send:
+			t.Fatalf("eve must not receive DM edit, got %#v", v)
+		case <-time.After(150 * time.Millisecond):
+		}
+	})
+
+	t.Run("edit_public_reaches_channel", func(t *testing.T) {
+		drainSend(alice.send)
+		drainSend(bob.send)
+		drainSend(eve.send)
+		msg := shared.Message{
+			Type:      shared.EditMessageType,
+			MessageID: pubID,
+			Content:   "edited public",
+		}
+		alice.dispatchInbound(&msg)
+		if _, ok := waitTypedSend(t, eve.send, shared.EditMessageType, time.Second); !ok {
+			t.Fatal("eve should receive public edit via channel broadcast")
+		}
+	})
+
+	t.Run("reaction_dm_party_only", func(t *testing.T) {
+		drainSend(alice.send)
+		drainSend(bob.send)
+		drainSend(eve.send)
+		msg := shared.Message{
+			Type: shared.ReactionMessage,
+			Reaction: &shared.ReactionMeta{
+				Emoji: "thumbsup", TargetID: dmID,
+			},
+		}
+		bob.dispatchInbound(&msg)
+		if _, ok := waitTypedSend(t, alice.send, shared.ReactionMessage, time.Second); !ok {
+			t.Fatal("alice should receive DM reaction")
+		}
+		if _, ok := waitTypedSend(t, bob.send, shared.ReactionMessage, time.Second); !ok {
+			t.Fatal("bob should receive DM reaction echo")
+		}
+		select {
+		case v := <-eve.send:
+			t.Fatalf("eve must not receive DM reaction, got %#v", v)
+		case <-time.After(150 * time.Millisecond):
+		}
+	})
+
+	t.Run("reaction_dm_bystander_rejected", func(t *testing.T) {
+		drainSend(eve.send)
+		msg := shared.Message{
+			Type: shared.ReactionMessage,
+			Reaction: &shared.ReactionMeta{
+				Emoji: "fire", TargetID: dmID,
+			},
+		}
+		eve.dispatchInbound(&msg)
+		if !waitSystemSend(t, eve.send, "cannot react to that message", time.Second) {
+			t.Fatal("expected System denial for bystander DM reaction")
+		}
+		select {
+		case v := <-alice.send:
+			t.Fatalf("alice must not see bystander reaction attempt, got %#v", v)
+		case <-time.After(100 * time.Millisecond):
+		}
+	})
+
+	t.Run("delete_dm_not_to_bystander", func(t *testing.T) {
+		drainSend(alice.send)
+		drainSend(bob.send)
+		drainSend(eve.send)
+		msg := shared.Message{Type: shared.DeleteMessage, MessageID: dmID}
+		alice.dispatchInbound(&msg)
+		if _, ok := waitTypedSend(t, bob.send, shared.DeleteMessage, time.Second); !ok {
+			t.Fatal("bob should receive DM delete")
+		}
+		select {
+		case v := <-eve.send:
+			t.Fatalf("eve must not receive DM delete, got %#v", v)
+		case <-time.After(150 * time.Millisecond):
+		}
+	})
+}
+
+func TestMessagePartiesAndIsMessageParty(t *testing.T) {
+	db, err := InitDB(":memory:")
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	defer CloseDB(db)
+	CreateSchema(db)
+
+	id, err := InsertMessage(db, shared.Message{
+		Sender: "Alice", Recipient: "Bob", Content: "x", CreatedAt: time.Now(),
+	})
+	if err != nil {
+		t.Fatalf("InsertMessage: %v", err)
+	}
+	sender, recipient, err := messageParties(db, id)
+	if err != nil {
+		t.Fatalf("messageParties: %v", err)
+	}
+	if sender != "Alice" || recipient != "Bob" {
+		t.Fatalf("parties = %q/%q", sender, recipient)
+	}
+	if !isMessageParty("alice", sender, recipient) || !isMessageParty("bob", sender, recipient) {
+		t.Fatal("parties should match case-insensitively")
+	}
+	if isMessageParty("eve", sender, recipient) {
+		t.Fatal("eve is not a party")
+	}
+}

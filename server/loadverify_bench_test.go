@@ -180,8 +180,8 @@ func BenchmarkLoadverify_JSONMarshal_TextMessage(b *testing.B) {
 		Type:      shared.TextMessage,
 		CreatedAt: time.Now(),
 	}
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		_, _ = json.Marshal(&msg)
 	}
 }
