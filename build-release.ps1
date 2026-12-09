@@ -1,9 +1,9 @@
-# Build script for marchat v1.3.10
+# Build script for marchat v1.3.11
 # This script builds all platform targets and creates release zips
 
 $ErrorActionPreference = "Stop"
 
-$VERSION = "v1.3.10"
+$VERSION = "v1.3.11"
 $BUILD_DIR = "build"
 $RELEASE_DIR = "release"
 

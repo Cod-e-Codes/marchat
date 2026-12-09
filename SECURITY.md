@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-`marchat` is currently at **v1.3.10**.  
+`marchat` is currently at **v1.3.11**.  
 All security updates and fixes are applied to the `main` branch.
 
 | Version            | Supported |

@@ -6,6 +6,13 @@ Narrative notes by release. Per-file binaries and assets: [GitHub releases](http
 
 On **`main`** only; not part of the latest tagged release until you tag and publish. Compare against the current tag on [GitHub releases](https://github.com/Cod-e-Codes/marchat/releases).
 
+## v1.3.11
+
+**Released 2026-12-09.** Since **[v1.3.10](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.10)**; compare [`v1.3.10...v1.3.11`](https://github.com/Cod-e-Codes/marchat/compare/v1.3.10...v1.3.11). Commits: **`git log v1.3.10..v1.3.11 --oneline`**.
+
+- **Security**: **Fix:** if message party lookup fails after a successful DM edit or delete, deliver only to the actor instead of falling through to channel broadcast (fail-closed). Party lookup for edit/delete/reaction routing uses the writer connection so it cannot disagree with a concurrent writer due to SQLite reader-pool lag. Completes the DM delivery hardening from [GHSA-9rrp-7qh2-g7r9](https://github.com/Cod-e-Codes/marchat/security/advisories/GHSA-9rrp-7qh2-g7r9).
+- **Packaging**: Version strings and URLs for **v1.3.11** in **install.ps1**, **install.sh**, **build-release.ps1**, **scripts/build-*.ps1/sh**, **README**, **SECURITY.md**, **.github/workflows/release.yml**, and **packaging/** (Homebrew, Scoop, winget **1.3.11** manifest set, Chocolatey, AUR). **SHA256** fields are **placeholders** (`000000...`) until replaced from published release zips (**PACKAGING.md**, **packaging/ci/render-release-manifests.sh**).
+
 ## v1.3.10
 
 **Released 2026-12-09.** Since **[v1.3.9](https://github.com/Cod-e-Codes/marchat/releases/tag/v1.3.9)**; compare [`v1.3.9...v1.3.10`](https://github.com/Cod-e-Codes/marchat/compare/v1.3.9...v1.3.10). Commits: **`git log v1.3.9..v1.3.10 --oneline`**.
